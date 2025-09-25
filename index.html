@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modern Quiz App</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * {margin:0; padding:0; box-sizing:border-box; font-family:'Inter', sans-serif;}
+  body {
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    color:#fff;
+    padding:15px;
+  }
+
+  .container {
+    width:100%;
+    max-width:900px;
+    border-radius:20px;
+    backdrop-filter: blur(20px);
+    background: rgba(255,255,255,0.05);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    padding:30px;
+    animation:fadeIn 0.8s ease-in-out;
+  }
+  @keyframes fadeIn {from{opacity:0; transform:scale(0.95);} to{opacity:1; transform:scale(1);} }
+
+  h1 {
+    text-align:center;
+    margin-bottom:25px;
+    font-size:1.8rem;
+    background: linear-gradient(90deg,#00f5a0,#00d9ff);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+
+  .screen {display:none; flex-direction:column; gap:20px;}
+  .active{display:flex;}
+
+  label{font-size:0.95rem; font-weight:500;}
+  input{padding:10px; border-radius:10px; border:none; outline:none; width:100%; font-size:0.95rem; margin-bottom:12px;}
+
+  button{
+    background: linear-gradient(135deg,#ff6a00,#ee0979);
+    padding:15px;
+    border:none;
+    border-radius:15px;
+    font-size:1.1rem;
+    color:#fff;
+    cursor:pointer;
+    font-weight:600;
+    transition: all 0.3s ease;
+    box-shadow:0 5px 15px rgba(0,0,0,0.4);
+  }
+  button:hover{
+    transform: scale(1.05);
+    box-shadow:0 7px 20px rgba(0,0,0,0.6);
+  }
+
+  .timer{
+    text-align:center;
+    font-size:1.3rem;
+    font-weight:600;
+    color:#00ffe0;
+  }
+
+  .progress-bar-container{
+    height:10px;
+    background: rgba(255,255,255,0.1);
+    border-radius:12px;
+    overflow:hidden;
+    margin-bottom:15px;
+  }
+  .progress-bar{
+    height:100%;
+    width:0%;
+    background: linear-gradient(90deg,#00ffe0,#00d9ff);
+    transition: width 0.3s ease;
+  }
+
+  .questions{
+    display:grid;
+    gap:20px;
+  }
+  .question{
+    background: rgba(255,255,255,0.05);
+    border-radius:20px;
+    padding:20px;
+    backdrop-filter: blur(15px);
+    box-shadow:0 8px 25px rgba(0,0,0,0.5);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .question:hover{
+    transform:scale(1.02);
+    box-shadow:0 12px 30px rgba(0,255,255,0.2);
+  }
+
+  .options{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap:12px;
+    margin-top:15px;
+  }
+  .options label{
+    background: linear-gradient(135deg,#ff4e50,#f9d423);
+    padding:15px;
+    border-radius:15px;
+    text-align:center;
+    cursor:pointer;
+    font-size:1.1rem;
+    font-weight:600;
+    transition: all 0.3s ease;
+    box-shadow:0 5px 15px rgba(0,0,0,0.5);
+    word-wrap: break-word;
+  }
+  .options label:hover{
+    transform:scale(1.05);
+    box-shadow:0 7px 20px rgba(0,0,0,0.7);
+  }
+  .options input{display:none;}
+  .options input:checked + span{
+    background: linear-gradient(135deg,#00f5a0,#00d9ff);
+    border-radius:12px;
+    padding:8px 12px;
+    display:inline-block;
+    box-shadow:0 0 18px rgba(0,255,255,0.6);
+  }
+
+  /* Result card */
+  .result-card{
+    text-align:center;
+    padding:30px;
+    border-radius:25px;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(15px);
+    box-shadow:0 0 35px rgba(0,255,255,0.3);
+    animation:fadeIn 0.8s ease-in-out;
+  }
+  .result-card h2{margin-bottom:20px; font-size:1.6rem; color:#00ffe0;}
+  .result-stats{
+    display:flex;
+    justify-content:space-around;
+    margin-bottom:25px;
+    font-size:1.1rem;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  #wrongQuestionsList, #rightQuestionsList{
+    text-align:left;
+    margin-top:15px;
+    padding:15px;
+    border-radius:15px;
+    max-height:250px;
+    overflow-y:auto;
+    word-wrap: break-word;
+  }
+  #wrongQuestionsList{background: rgba(255,0,0,0.15); color:#ff6b6b;}
+  #rightQuestionsList{background: rgba(0,255,0,0.15); color:#6bff6b;}
+  #wrongQuestionsList ul, #rightQuestionsList ul{list-style: disc; margin-left:15px; padding-left:10px;}
+
+  @media(max-width:768px){
+    .options{
+      grid-template-columns: repeat(2, 1fr);
+      gap:10px;
+    }
+    .options label{font-size:1rem; padding:12px;}
+    .result-stats{flex-direction:column; align-items:center; gap:10px;}
+    .result-card{padding:20px;}
+    h1{font-size:1.5rem;}
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>🌌 Modern Quiz App</h1>
+
+<!-- Start Screen -->
+<div class="screen start-screen active">
+  <label>Number of Questions:</label>
+  <input type="number" id="numQuestions" placeholder="20" min="1" max="200">
+  <label>Time per Question (seconds):</label>
+  <input type="number" id="timePerQuestion" placeholder="30" min="5" max="300">
+  <button onclick="startExam()">Start Exam</button>
+</div>
+
+<!-- Student Answer Phase -->
+<div class="screen student-screen">
+  <div class="timer">⏳ Time Left: <span id="timer">00:00</span></div>
+  <div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+  <div class="questions" id="studentQuestions"></div>
+  <button onclick="finishStudentPhase()">Finish Answering</button>
+</div>
+
+<!-- Correct Answer Phase -->
+<div class="screen correct-screen">
+  <h2>Mark Correct Answers</h2>
+  <div class="questions" id="correctQuestions"></div>
+  <button onclick="submitResults()">Submit Results</button>
+</div>
+
+<!-- Result Screen -->
+<div class="screen result-screen">
+  <div class="result-card">
+    <h2>Results</h2>
+    <div class="result-stats">
+      <p>✅ Correct: <span id="correctCount">0</span></p>
+      <p>❌ Wrong: <span id="wrongCount">0</span></p>
+      <p>📊 Percentage: <span id="percentage">0</span>%</p>
+    </div>
+    <div id="rightQuestionsList"></div>
+    <div id="wrongQuestionsList"></div>
+    <button onclick="restartExam()">Restart Exam</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+let numQuestions, timePerQuestion, totalTime, timerInterval;
+let studentAnswers=[], correctAnswers=[];
+
+function startExam(){
+  numQuestions=parseInt(document.getElementById("numQuestions").value);
+  timePerQuestion=parseInt(document.getElementById("timePerQuestion").value);
+  if(!numQuestions || !timePerQuestion){ alert("Please fill all fields!"); return; }
+  totalTime=numQuestions*timePerQuestion;
+  studentAnswers=Array(numQuestions).fill(null);
+  correctAnswers=Array(numQuestions).fill(null);
+  showScreen("student-screen");
+  generateQuestions("studentQuestions", studentAnswers);
+  startTimer();
+}
+
+function startTimer(){
+  const timerDisplay=document.getElementById("timer");
+  const progressBar=document.getElementById("progressBar");
+  timerInterval=setInterval(()=>{
+    let mins=Math.floor(totalTime/60);
+    let secs=totalTime%60;
+    timerDisplay.textContent=`${String(mins).padStart(2,"0")}:${String(secs).padStart(2,"0")}`;
+    progressBar.style.width=`${((numQuestions*timePerQuestion-totalTime)/(numQuestions*timePerQuestion))*100}%`;
+    if(totalTime<=0){ clearInterval(timerInterval); finishStudentPhase();}
+    totalTime--;
+  },1000);
+}
+
+function generateQuestions(containerId, answerArray){
+  const container=document.getElementById(containerId);
+  container.innerHTML="";
+  for(let i=0;i<numQuestions;i++){
+    const qDiv=document.createElement("div");
+    qDiv.classList.add("question");
+    qDiv.innerHTML=`<strong>Q${i+1}</strong>`;
+    const optionsDiv=document.createElement("div"); optionsDiv.classList.add("options");
+    ["A","B","C","D","E"].forEach(opt=>{
+      const label=document.createElement("label");
+      const input=document.createElement("input");
+      input.type="radio"; input.name=`q${i}`; input.value=opt;
+      input.onchange=()=>{answerArray[i]=opt;}
+      const span=document.createElement("span"); span.textContent=opt;
+      label.appendChild(input); label.appendChild(span); optionsDiv.appendChild(label);
+    });
+    qDiv.appendChild(optionsDiv); container.appendChild(qDiv);
+  }
+}
+
+function finishStudentPhase(){
+  clearInterval(timerInterval);
+  showScreen("correct-screen");
+  generateQuestions("correctQuestions", correctAnswers);
+}
+
+function submitResults(){
+  let correct=0, wrongQuestions=[], rightQuestions=[];
+  for(let i=0;i<numQuestions;i++){
+    if(studentAnswers[i] && studentAnswers[i]===correctAnswers[i]){
+      correct++; rightQuestions.push(`Q${i+1} (Answer: ${correctAnswers[i]})`);
+    } else wrongQuestions.push(`Q${i+1} (Your: ${studentAnswers[i]||"None"}, Correct: ${correctAnswers[i]||"Not marked"})`);
+  }
+  const wrong=numQuestions-correct, percent=((correct/numQuestions)*100).toFixed(2);
+
+  document.getElementById("correctCount").textContent=correct;
+  document.getElementById("wrongCount").textContent=wrong;
+  document.getElementById("percentage").textContent=percent;
+
+  const rightListDiv=document.getElementById("rightQuestionsList");
+  rightListDiv.innerHTML=rightQuestions.length>0? `<h3>Right Questions:</h3><ul>${rightQuestions.map(q=>`<li>${q}</li>`).join("")}</ul>`:"";
+  const wrongListDiv=document.getElementById("wrongQuestionsList");
+  wrongListDiv.innerHTML=wrongQuestions.length>0? `<h3>Wrong Questions:</h3><ul>${wrongQuestions.map(q=>`<li>${q}</li>`).join("")}</ul>`:`<p>🎉 All answers correct!</p>`;
+
+  showScreen("result-screen");
+}
+
+function restartExam(){ studentAnswers=[]; correctAnswers=[]; showScreen("start-screen");}
+function showScreen(screenClass){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active")); document.querySelector(`.${screenClass}`).classList.add("active"); }
+</script>
+
+</body>
+</html>
